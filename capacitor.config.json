@@ -1,0 +1,22 @@
+{
+  "appId": "com.nizam.dailydiscipline",
+  "appName": "Nizam",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#050807",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#050807",
+      "showSpinner": false
+    }
+  }
+}

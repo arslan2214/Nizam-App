@@ -1,0 +1,6 @@
+{
+  "name": "Nizam: Daily Discipline",
+  "description": "Offline-first Muslim daily discipline tracker for salah times, Quran progress, health and workouts, finances, and study with local backup sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

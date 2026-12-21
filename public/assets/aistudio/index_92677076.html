@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#050807"><title>Nizam: daily discipline</title>
+<meta name="claude:search" content="A daily tracker for prayer times, Quran pages, food and gym, money and study. Log each day and see progress in one app.">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050807;--card:#0e1714;--ink:#f1ecdd;--mute:#a3a695;--a:#d9ad4e;--g:#f0cd7a;--line:#3a3320;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#050807}
+body::after{content:"";position:fixed;left:0;right:0;bottom:50px;height:22vh;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 90' fill='%23b8892f' opacity='.28'%3E%3Cpath d='M0 90V70H40V30L45 18L50 30V70H90Q90 45 120 40Q135 35 138 20Q141 35 156 40Q186 45 186 70H240Q240 52 265 48L268 38L271 48Q296 52 296 70H340V30L345 18L350 30V70H400V90Z'/%3E%3C/svg%3E") bottom/100% auto no-repeat}
+*{box-sizing:border-box}body{margin:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' fill='none' stroke='%23e0b45a' opacity='.09'%3E%3Cpath d='M22 22H58V58H22ZM40 15L65 40L40 65L15 40Z'/%3E%3C/svg%3E") var(--bg);color:var(--ink);font:16px 'Alegreya Sans',sans-serif}
+main{max-width:640px;margin:auto;padding:12px 12px 90px}h1{margin:4px 0;color:var(--a)}h3{margin:0 0 8px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.r{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:5px 0}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 9px;max-width:100%}
+button{cursor:pointer}button.on,.go{background:var(--a);color:var(--bg);border-color:var(--a)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}nav button{flex:1;padding:8px 2px;border:0}
+.m{color:var(--mute);font-size:14px}.big{font-size:30px;font-weight:700;color:var(--g)}
+progress{width:100%;accent-color:var(--a)}svg{width:64px;height:64px;stroke:var(--a);stroke-width:4;fill:none;stroke-linecap:round}
+</style></head><body><main><div class="r"><h1>Nizam</h1><input type="date" id="dt"></div><div class="m" id="st">Loading your records…</div><section><div id="mot" style="font-size:19px;color:var(--g)"></div></section><button id="ed" data-act="edit"></button><div id="v"></div></main><nav id="nav"></nav>
+<script>
+const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let day=iso(new Date()),tab='Today',S={cfg:{city:'Islamabad',lat:33.6844,lon:73.0479,jam:'06:20',w:'',h:'',age:'',sex:'m',goal:'',start:day,subs:'Programming, Calculus, English, Islamic Studies'}},col=null,ok=false;
+const C=()=>S.cfg,D=(k=day)=>{const m=S[k.slice(0,7)]||(S[k.slice(0,7)]={});return m[k]||(m[k]={p:{},q:0,food:[],money:[],lec:{},n:{},done:{}})};
+const allDays=()=>Object.entries(S).filter(x=>x[0]!='cfg').flatMap(x=>Object.entries(x[1]));
+let q=Promise.resolve();
+function save(key=day.slice(0,7)){try{localStorage.nizam=JSON.stringify(S)}catch(e){}
+if(col&&ok){const v=JSON.parse(JSON.stringify(S[key]||{}));q=q.then(()=>col.doc(key).set(v)).catch(()=>$('st').textContent='Could not sync. Kept on this device only.')}}
+// prayer times (Karachi 18°, Hanafi Asr)
+function times(k){const R=Math.PI/180,d=new Date(k+'T12:00'),n=d/864e5+2440587.5-2451545,g=(357.529+.98560028*n)*R,qq=280.459+.98564736*n,L=(qq+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,e=23.439*R,dec=Math.asin(Math.sin(e)*Math.sin(L)),ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/R/15,eq=((qq/15-ra)%24+36)%24-12,noon=12-d.getTimezoneOffset()/60-C().lon/15-eq,la=C().lat*R,
+T=a=>Math.acos((Math.sin(a*R)-Math.sin(la)*Math.sin(dec))/(Math.cos(la)*Math.cos(dec)))/R/15,asr=Math.atan(1/(2+Math.tan(Math.abs(la-dec))))/R;
+return{Fajr:noon-T(-18),Sunrise:noon-T(-.833),Dhuhr:noon+1/60,Asr:noon+T(asr),Maghrib:noon+T(-.833),Isha:noon+T(-18)}}
+const fm=h=>{let m=Math.round(h*60)%1440;return pad(m/60|0)+':'+pad(m%60)};
+const P=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
+const F={'Roti':120,'Paratha':300,'Naan':310,'Rice 1 plate':300,'Chicken biryani':550,'Chicken karahi':400,'Daal 1 bowl':220,'Chana 1 bowl':270,'Sabzi 1 bowl':180,'Beef qorma':450,'Nihari':500,'Haleem':350,'Samosa':260,'Pakora 4':300,'Egg':75,'Protein shake':150,'Fresh juice':120,'Yogurt 1 cup':150,'Salad':50,'Doodh patti/chai':90,'Green tea':2,'Zeera water':5,'Chia water':70,'Banana':105,'Apple':95,'Dates 3':200};
+const cnt={tea:['Tea cups',90],gt:['Green tea',2],cig:['Cigarettes',0],water:['Water glasses',0]};
+const poses={squat:'M32 18L26 36L42 42L38 58M29 26H48',push:'M10 40L46 32M46 32V52M10 40L6 52M30 36V52',plank:'M8 46L46 34M46 34V50H56',crunch:'M10 52H30L42 36L52 52M30 52L18 36',press:'M32 18V40L22 58M32 40L42 58M32 24L20 20V6M32 24L44 20V6',row:'M48 20L28 36L30 58M38 28L38 46',lunge:'M30 16V34L46 40V58M30 34L18 48L6 56',run:'M36 16L30 36L42 44L38 58M30 36L20 50L8 50M34 22L48 30M34 22L20 28',leg:'M8 52H36L40 14',climb:'M50 24L28 36L8 52M28 36L40 46L34 52M50 24V52'};
+const head={squat:[34,10],push:[54,28],plank:[53,28],crunch:[47,29],press:[32,10],row:[54,15],lunge:[30,8],run:[39,9],leg:[7,44],climb:[55,17]};
+const fig=k=>`<svg viewBox="0 0 64 64" role="img" aria-label="${k} pose"><path d="${poses[k]}"/><circle cx="${head[k][0]}" cy="${head[k][1]}" r="5"/></svg>`;
+const E=(n,k,s,m,t)=>({n,k,s,m,t});
+const W={1:['Legs and core',E('Treadmill warm-up','run','Easy pace',10,'Stand tall, swing arms'),E('Squats','squat','3 × 12',12,'Hips back, chest up'),E('Lunges','lunge','3 × 10 each leg',10,'Front knee over ankle'),E('Plank','plank','3 × 30 s',5,'Straight line, tight belly')],
+2:['Chest and arms',E('Brisk walk','run','Warm-up',10,'Steady breathing'),E('Push-ups (knees if needed)','push','3 × 10',10,'Lower chest with control'),E('Shoulder press','press','3 × 12',12,'Do not arch your back'),E('Crunches','crunch','3 × 15',8,'Lift shoulders, not neck')],
+3:['Cardio and belly',E('Incline walk','run','Brisk',25,'Hold rails lightly'),E('Mountain climbers','climb','3 × 20',8,'Keep hips low'),E('Leg raises','leg','3 × 12',8,'Lower slowly'),E('Plank','plank','3 × 40 s',5,'Do not hold breath')],
+4:['Back and core',E('Cycle or walk','run','Warm-up',10,'Easy pace'),E('Bent-over row','row','3 × 12',12,'Flat back, pull to waist'),E('Squats','squat','3 × 12',10,'Heels down'),E('Crunches','crunch','3 × 15',8,'Breathe out going up')],
+5:['Full body',E('Treadmill intervals','run','1 min fast, 2 easy',20,'Slow down if dizzy'),E('Push-ups','push','3 × 10',8,'Body straight'),E('Lunges','lunge','3 × 10 each',10,'Short, safe steps'),E('Mountain climbers','climb','3 × 15',8,'Hands under shoulders')]};
+let edit=false;
+const L=k=>(C().L||{})[k]||DEF(k),setL=(k,a)=>{(C().L||(C().L={}))[k]=a;save('cfg')};
+function DEF(k){const[h,m]=C().jam.split(':'),j=+h+m/60;
+if(k=='today')return[['wake',fm(j-50/60),'Wake and wudu'],['quran',fm(j-40/60),'Quran, 30 minutes'],['fajr',C().jam,'Fajr jamaat'],['drink','06:45','Zeera or chia water, empty stomach'],['walk','07:00','Slow walk, 1 km'],['bf','07:30','Breakfast: 2 eggs, protein juice'],['lunch','13:30','Lunch: salad and yogurt']];
+if(k=='extra')return[['am','Morning adhkar'],['pm','Evening adhkar'],['ist','Istighfar 100×'],['dur','Durood 100×'],['mulk','Surah Al-Mulk before sleep'],['sad','Sadaqah'],['par','Call or serve parents'],['sleep','In bed soon after Isha']];
+if(k=='foods')return Object.entries(F);if(k=='cnt')return Object.entries(cnt).map(([i,v])=>[i,v[0]]);
+if(k=='cats')return['Food','Rent','Bills','Transport','Family','Health','Education','Sadaqah','Smoking','Shopping','Other'].map(x=>[x,x]);
+if(k=='subs')return C().subs.split(',').map(x=>x.trim()).filter(Boolean).map(x=>[x,x]);
+if(k[0]=='w'&&k[1]=='_')return(W[k[2]]||[]).slice(1).map((e,i)=>['ex'+i,e.n,e.s,e.m,e.k,e.t]);
+return[]}
+// field types per list; 'id' means the first column is the name itself
+const FD={today:['time','text'],deen:['time','text'],health:['time','text'],money:['time','text'],study:['time','text'],extra:['text'],foods:['number'],cnt:['text'],cats:['text'],subs:['text'],w:['text','text','number','pose','text']};
+const fd=k=>FD[k]||FD.w,opts=v=>Object.keys(poses).map(p=>`<option ${p==v?'selected':''}>${p}</option>`).join('');
+const editor=(k,title)=>sec(title,L(k).map((x,i)=>`<div class="r">${k=='foods'?esc(x[0]):''}${fd(k).map((t,j)=>t=='pose'?`<select data-l="${k}:${i}:${j+1}">${opts(x[j+1])}</select>`:`<input type="${t}" data-l="${k}:${i}:${j+1}" value="${esc(x[j+1]??'')}">`).join('')}<button data-rm="${k}:${i}">Remove</button></div>`).join('')+(k=='foods'?'<div class="r"><input id="nf" placeholder="New food name"></div>':'')+`<button class="go" data-add="${k}">Add</button>`);
+const sched=(k,t)=>sec(t,[...L(k)].sort((a,b)=>String(a[1]).localeCompare(b[1])).map(x=>tick(x[0],esc((x[1]||'')+' '+x[2]))).join('')||'Press Edit this section to add your own times.');
+const hid=()=>C().hide||[];
+const wk=()=>'w_'+new Date(day+'T12:00').getDay();
+const subs=()=>L('subs').map(x=>x[1]).filter(Boolean);
+function health(k){const d=D(k),c=C(),w=+c.w||70,bmr=Math.round(10*w+6.25*(+c.h||172)-5*(+c.age||30)+(c.sex=='m'?5:-161)),steps=Math.round((d.n.steps||0)*w*.0005),gym=Math.round(4*w*(d.n.gym||0)/60),eat=d.food.reduce((a,f)=>a+f[1],0)+(d.n.tea||0)*90+(d.n.gt||0)*2,burn=Math.round(bmr*1.2)+steps+gym;return{bmr,steps,gym,eat,burn,def:burn-eat}}
+const prayed=d=>P.filter(p=>['Jamaat','On time','Qaza'].includes(d.p[p])).length;
+const sec=(t,h)=>`<section><h3>${t}</h3>${h}</section>`,row=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
+const num=(k,v,l)=>row(l,`<input type="number" min="0" style="width:100px" data-n="${k}" value="${v||''}">`);
+const tick=(k,l)=>row(l,`<button data-done="${k}" class="${D().done[k]?'on':''}">${D().done[k]?'Done':'Mark done'}</button>`);
+const set=(k,l,t='number')=>row(l,`<input type="${t}" data-c="${k}" value="${esc(C()[k]||'')}">`);
+function money(){let t={in:0,out:0,inv:0,save:0},cat={};for(const[k,d]of allDays())if(k.startsWith(day.slice(0,7)))for(const[c,a]of d.money){if(c=='Salary'||c=='Other income')t.in+=a;else if(c=='Investment')t.inv+=a;else if(c=='Savings')t.save+=a;else{t.out+=a;cat[c]=(cat[c]||0)+a}}return{t,cat}}
+const V={
+Today(){const d=D(),t=times(day),n=new Date(),now=n.getHours()+n.getMinutes()/60,nx=P.find(p=>t[p]>now)||'Fajr',[h,m]=C().jam.split(':'),jam=+h+m/60,x=health(day),f=money().t;
+return sec('Next prayer',`<div class="big">${nx} ${fm(t[nx])}</div><div class="m">${esc(C().city)}. Sunrise ${fm(t.Sunrise)}</div>`)+sched('today','My routine')+sec('Today',row('Prayers',prayed(d)+' of 5')+row('Quran pages',d.q)+row('Calorie deficit',x.def+' kcal')+row('Lectures',subs().filter(s=>d.lec[s]).length+' of '+subs().length)+row('Spent this month','Rs '+f.out))+sec('Last 7 days',[...Array(7)].map((_,i)=>{const z=new Date(day+'T12:00');z.setDate(z.getDate()-i);const k=iso(z),e=D(k);return row(k.slice(5),`${prayed(e)}/5 prayers, ${e.q} pages, ${e.n.steps||0} steps, ${e.n.hrs||0} h study`)}).join(''))},
+Deen(){const d=D(),t=times(day),done=allDays().reduce((a,x)=>a+x[1].q,0),left=Math.max(1,365-Math.round((new Date(day)-new Date(C().start))/864e5));
+return sec('Salah',P.map(p=>row(`${p} <span class="m">${fm(t[p])}${C()['j_'+p]?', jamaat '+esc(C()['j_'+p]):''}</span>`,`<select data-p="${p}">${['','Jamaat','On time','Qaza','Missed'].map(o=>`<option ${d.p[p]==o?'selected':''}>${o}</option>`).join('')}</select>`)).join('')+`<b>${prayed(d)} of 5 prayed</b>`)+sec('Quran in one year',`<progress max="604" value="${done}"></progress><div>${done} of 604 pages. Read ${Math.ceil(Math.max(0,604-done)/left)} a day to finish.</div>${row('Pages read this day',`<input type="number" min="0" data-q value="${d.q||''}">`)}`)+sec('Daily extras',L('extra').map(x=>tick(x[0],esc(x[1]))).join(''))+sched('deen','My Deen schedule')},
+Health(){const d=D(),x=health(day),c=C(),plan=k=>{const n=new Date(k+'T12:00').getDay(),l=L('w_'+n);return l.length?[(W[n]||['My workout'])[0],...l.map(x=>({id:x[0],n:esc(x[1]),s:esc(x[2]),m:+x[3]||0,k:poses[x[4]]?x[4]:'squat',t:esc(x[5]||'')}))]:null},tm=new Date(day+'T12:00');tm.setDate(tm.getDate()+1);const a=plan(day),b=plan(iso(tm)),target=Math.max(c.sex=='m'?1500:1200,x.burn-500);
+return sched('health','My health schedule')+sec('Calories',(c.h&&c.age?'':'<div class="m">Add height and age below. Until then 172 cm and 30 years are assumed.</div>')+row('At rest',x.bmr)+row('Steps burn',x.steps)+row('Gym burn',x.gym)+row('Total burn (with daily activity)',x.burn)+row('Eaten',x.eat)+row(x.def>=0?'Deficit':'Surplus',`<span class="big">${Math.abs(x.def)}</span>`)+row('Suggested intake',target+' kcal'))+
+sec('Log food',`<div class="r"><select id="fd">${L('foods').map((f,i)=>`<option value="${i}">${esc(f[0])} (${+f[1]||0})</option>`).join('')}</select><input id="qt" type="number" value="1" step="0.5" style="width:70px"><button class="go" data-act="food">Add</button></div><div class="r"><input id="cn" placeholder="Other food"><input id="ck" type="number" placeholder="kcal" style="width:80px"><button data-act="custom">Add</button></div>`+d.food.map((f,i)=>row(esc(f[0]),`${f[1]} <button data-del="food:${i}">Remove</button>`)).join(''))+
+sec('Counters',L('cnt').map(([k,v])=>row(esc(v),`<button data-inc="${k}:-1">−</button> <b>${d.n[k]||0}</b> <button data-inc="${k}:1">+</button>`)).join('')+num('steps',d.n.steps,'Steps')+num('gym',d.n.gym,'Gym minutes'))+
+sec('Workout: '+(a?a[0]:'rest day, take a walk'),a?a.slice(1).map(e=>`<div class="r">${fig(e.k)}<span style="flex:1"><b>${e.n}</b><br>${e.s}, ${e.m} min<br><span class="m">${e.t}</span></span><button data-done="${e.id}" class="${d.done[e.id]?'on':''}">✓</button></div>`).join(''):'')+sec('Next day',b?b[0]+': '+b.slice(1).map(e=>e.n).join(', '):'Rest day')+
+sec('My body',set('w','Weight (kg)')+set('h','Height (cm)')+set('age','Age')+row('Sex',`<select data-c="sex"><option value="m">Male</option><option value="f" ${c.sex=='f'?'selected':''}>Female</option></select>`)+set('goal','Goal weight (kg)')+'<div class="m">Calories are estimates. See a doctor before hard exercise, especially if you smoke. Stop for chest pain or breathlessness.</div>')},
+Money(){const d=D(),{t,cat}=money(),bal=t.in-t.out-t.inv-t.save;return sched('money','My money schedule')+sec('Add entry',`<div class="r"><select id="mc">${['Salary','Other income',...L('cats').map(x=>x[1]),'Investment','Savings'].map(o=>`<option>${esc(o)}</option>`).join('')}</select><input id="ma" type="number" placeholder="Rs" style="width:100px"><button class="go" data-act="money">Add</button></div>`+d.money.map((m,i)=>row(esc(m[0]),`Rs ${m[1]} <button data-del="money:${i}">Remove</button>`)).join(''))+sec('This month',row('Income','Rs '+t.in)+row('Spent','Rs '+t.out)+row('Invested','Rs '+t.inv)+row('Saved','Rs '+t.save)+row('Left',`<span class="big">${bal}</span>`)+row('Saving and investing rate',(t.in?Math.round((t.inv+t.save)/t.in*100):0)+'%'))+sec('Where it goes',Object.entries(cat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>row(esc(k),'Rs '+v)+`<progress max="${t.out}" value="${v}"></progress>`).join('')||'Add an expense to see this.')},
+Study(){const d=D();return sched('study','My study schedule')+sec('Lectures this day',subs().map(s=>row(esc(s),`<button data-lec="${esc(s)}" class="${d.lec[s]?'on':''}">${d.lec[s]?'Done':'Mark done'}</button>`)).join('')+num('hrs',d.n.hrs,'Hours studied (goal 2 to 3)'))+sec('Settings',set('jam','Fajr jamaat','time')+set('city','City name','text')+set('lat','Latitude')+set('lon','Longitude')+set('start','Quran start date','date')+'<button data-act="gps">Use my location</button>')}};
+const ED={Today:[['today','Routine']],Deen:[['deen','Deen schedule'],['extra','Adhkar and habits']],Health:[['health','Health schedule'],['w','Workout for this weekday'],['foods','Foods and kcal'],['cnt','Counters']],Money:[['money','Money schedule'],['cats','Expense categories']],Study:[['study','Study schedule'],['subs','Subjects']]};
+const MOT=['Seek help through patience and prayer. Quran 2:153','Allah does not change a people until they change themselves. Quran 13:11','With hardship comes ease. Quran 94:6','The deeds Allah loves most are the regular ones, even if small. Bukhari','Take account of yourself before you are taken to account. Umar (RA)'];
+function draw(){$('v').innerHTML=V[tab]();$('mot').textContent=MOT[new Date().getDate()%MOT.length];$('ed').textContent=edit?'Finish editing':'Edit this section';
+const secs=[...$('v').querySelectorAll('section')];
+secs.forEach(x=>{const n=tab+':'+x.querySelector('h3').textContent.split(':')[0],off=hid().includes(n);if(edit)x.insertAdjacentHTML('beforeend',`<div class="r"><button data-hide="${esc(n)}">${off?'Show this card':'Hide this card'}</button></div>`);else if(off)x.remove()});
+if(edit){let h=ED[tab].map(([k,t])=>editor(k=='w'?wk():k,t)).join('');if(tab=='Health')h+='<div class="m">Change the date at the top to edit another day\u2019s workout.</div>';if(tab=='Deen')h+=sec('Jamaat times',P.map(p=>set(p=='Fajr'?'jam':'j_'+p,p,'time')).join(''));$('v').insertAdjacentHTML('afterbegin',h)}$('nav').innerHTML=Object.keys(V).map(k=>`<button data-tab="${k}" class="${k==tab?'on':''}">${k=='Study'?'Study & setup':k}</button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset,d=D();
+if(s.tab){tab=s.tab;edit=false;draw();return}
+if(s.act=='edit'){edit=!edit;draw();return}
+if(s.hide){C().hide=hid().includes(s.hide)?hid().filter(x=>x!=s.hide):[...hid(),s.hide];save('cfg');draw();return}
+if(s.rm){const[k,i]=s.rm.split(':');setL(k,L(k).filter((x,n)=>n!=i));draw();return}
+if(s.add){const k=s.add,id='u'+Date.now(),n=k=='foods'?$('nf').value.trim():id;if(!n)return;setL(k,[...L(k),[n,...fd(k).map(t=>t=='pose'?'squat':'')]]);draw();return}
+if(s.done)d.done[s.done]=!d.done[s.done];else if(s.lec)d.lec[s.lec]=!d.lec[s.lec];
+else if(s.inc){const[k,v]=s.inc.split(':');d.n[k]=Math.max(0,(d.n[k]||0)+ +v)}
+else if(s.del){const[k,i]=s.del.split(':');d[k].splice(i,1)}
+else if(s.act=='food'){const f=L('foods')[$('fd').value],x=+$('qt').value;if(!f||!(x>0))return;d.food.push([f[0]+' ×'+x,Math.round(f[1]*x)])}
+else if(s.act=='custom'){if(!$('cn').value||!(+$('ck').value>0))return;d.food.push([$('cn').value,+$('ck').value])}
+else if(s.act=='money'){if(!(+$('ma').value>0))return;d.money.push([$('mc').value,+$('ma').value])}
+else if(s.act=='gps'){const no=()=>$('st').textContent='Location is blocked here. Enter latitude and longitude instead.';navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{Object.assign(C(),{lat:p.coords.latitude,lon:p.coords.longitude,city:'My location'});save('cfg');draw()},no):no();return}
+save();draw()});
+document.addEventListener('change',e=>{const t=e.target,s=t.dataset;if(t.id=='dt'){day=t.value||day;draw();return}
+if(s.l){const[k,i,j]=s.l.split(':'),a=L(k).map(x=>[...x]);a[i][j]=t.value;setL(k,a);return}
+if(s.c){C()[s.c]=t.value;save('cfg')}else if(s.p){D().p[s.p]=t.value;save()}else if('q'in s){D().q=Math.max(0,+t.value);save()}else if(s.n){D().n[s.n]=Math.max(0,+t.value);save()}else return;draw()});
+(async()=>{$('dt').value=day;try{Object.assign(S,JSON.parse(localStorage.nizam||'{}'))}catch(e){}draw();let msg='Saved on this device only.';
+try{const db=await window.claude?.use('db'),u=await window.claude?.use('user'),id=await u?.id();if(db&&id){col=db.collection('data/users/'+id);const r=await col.get();r.docs.forEach(x=>S[x.id]=JSON.parse(JSON.stringify(x.data())));ok=true;msg='Synced to your account.'}}catch(e){msg='Sync unavailable. Saved on this device only.'}$('st').textContent=msg;draw()})();
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
